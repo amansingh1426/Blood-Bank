@@ -13,8 +13,9 @@ jobs:
           node-version: "22"
       - name: Verify project
         run: |
+          npm install --prefix server
           node --test server/tests/*.test.js
           node --check server/index.js
           npm ci
           npm run build
-          cd server && npm install && JWT_SECRET="$(openssl rand -hex 32)" node -e "require('./index')"
+          docker build -t blood-api .

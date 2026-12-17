@@ -33,64 +33,52 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('bloodDonationUser');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    const token = sessionStorage.getItem('bloodSession');
+    if (!token) {
+      setLoading(false);
+      return;
     }
-    setLoading(false);
+    const controller = new AbortController();
+    fetch('/api/users/profile', {
+      signal: controller.signal,
+      headers: { Authorization: 'Bearer ' + token },
+    }).then(async response => {
+      if (response.ok) {
+        const profile = await response.json();
+        if (!controller.signal.aborted) setUser(profile);
+      } else if (!controller.signal.aborted) {
+        sessionStorage.removeItem('bloodSession');
+      }
+    }).catch(() => {
+      if (!controller.signal.aborted) setUser(null);
+    }).finally(() => {
+      if (!controller.signal.aborted) setLoading(false);
+    });
+    return () => controller.abort();
   }, []);
 
-  const login = async (email: string, password: string): Promise<boolean> => {
+  const authenticate = async (action: 'login' | 'register', data: unknown) => {
     try {
-      // Mock authentication - in real app, this would call your API
-      const users = JSON.parse(localStorage.getItem('bloodDonationUsers') || '[]');
-      const foundUser = users.find((u: any) => u.email === email && u.password === password);
-      
-      if (foundUser) {
-        const { password: _, ...userWithoutPassword } = foundUser;
-        setUser(userWithoutPassword);
-        localStorage.setItem('bloodDonationUser', JSON.stringify(userWithoutPassword));
-        return true;
-      }
-      return false;
-    } catch (error) {
-      console.error('Login error:', error);
-      return false;
-    }
-  };
-
-  const register = async (userData: any): Promise<boolean> => {
-    try {
-      const users = JSON.parse(localStorage.getItem('bloodDonationUsers') || '[]');
-      const existingUser = users.find((u: any) => u.email === userData.email);
-      
-      if (existingUser) {
-        return false;
-      }
-
-      const newUser = {
-        id: Date.now().toString(),
-        ...userData,
-        createdAt: new Date().toISOString()
-      };
-
-      users.push(newUser);
-      localStorage.setItem('bloodDonationUsers', JSON.stringify(users));
-
-      const { password: _, ...userWithoutPassword } = newUser;
-      setUser(userWithoutPassword);
-      localStorage.setItem('bloodDonationUser', JSON.stringify(userWithoutPassword));
-      
+      const response = await fetch('/api/auth/' + action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) return false;
+      const { user, token } = await response.json();
+      sessionStorage.setItem('bloodSession', token);
+      setUser(user);
       return true;
-    } catch (error) {
-      console.error('Registration error:', error);
+    } catch {
       return false;
     }
   };
 
+  const login = (email: string, password: string) => authenticate('login', { email, password });
+  const register = (data: unknown) => authenticate('register', data);
   const logout = () => {
+    sessionStorage.removeItem('bloodSession');
     setUser(null);
-    localStorage.removeItem('bloodDonationUser');
   };
 
   return (
