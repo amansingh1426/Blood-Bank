@@ -111,14 +111,6 @@ const Login: React.FC = () => {
             </button>
           </div>
 
-          <div className="mt-6 p-4 bg-blue-50 rounded-md">
-            <h3 className="text-sm font-medium text-blue-900 mb-2">Demo Accounts:</h3>
-            <div className="text-xs text-blue-800 space-y-1">
-              <div><strong>Donor:</strong> donor@demo.com / password</div>
-              <div><strong>Hospital:</strong> hospital@demo.com / password</div>
-              <div><strong>Admin:</strong> admin@demo.com / password</div>
-            </div>
-          </div>
         </form>
       </div>
     </div>

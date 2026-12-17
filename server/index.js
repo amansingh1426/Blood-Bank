@@ -8,7 +8,7 @@ require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const JWT_SECRET = process.env.JWT_SECRET || 'blood_donation_secret_key_2024';
+const { JWT_SECRET, demoPassword } = require('./config')(process.env);
 
 // Middleware
 app.use(cors());
@@ -16,12 +16,12 @@ app.use(express.json());
 app.use(morgan('combined'));
 
 // In-memory storage (in production, use MongoDB/PostgreSQL)
-let users = [
+let users = demoPassword ? [
   {
     id: '1',
     name: 'Demo Donor',
     email: 'donor@demo.com',
-    password: '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // password
+    password: bcrypt.hashSync(demoPassword, 10),
     role: 'donor',
     bloodType: 'O+',
     phone: '+1234567890',
@@ -32,7 +32,7 @@ let users = [
     id: '2',
     name: 'Demo Hospital Admin',
     email: 'hospital@demo.com',
-    password: '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // password
+    password: bcrypt.hashSync(demoPassword, 10),
     role: 'hospital',
     hospitalName: 'City General Hospital',
     licenseNumber: 'HOS001',
@@ -44,15 +44,15 @@ let users = [
     id: '3',
     name: 'System Administrator',
     email: 'admin@demo.com',
-    password: '$2a$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', // password
+    password: bcrypt.hashSync(demoPassword, 10),
     role: 'admin',
     phone: '+1234567892',
     location: 'New York',
     createdAt: new Date().toISOString()
   }
-];
+] : [];
 
-let bloodRequests = [
+let bloodRequests = demoPassword ? [
   {
     id: '1',
     hospitalId: '2',
@@ -79,7 +79,7 @@ let bloodRequests = [
     createdAt: '2024-01-17',
     responses: []
   }
-];
+] : [];
 
 let donations = [
   {
@@ -505,14 +505,6 @@ app.use('*', (req, res) => {
   res.status(404).json({ error: 'Route not found' });
 });
 
-// Start server
-app.listen(PORT, () => {
-  console.log(`Blood Donation API Server running on port ${PORT}`);
-  console.log(`Health check: http://localhost:${PORT}/api/health`);
-  console.log('Demo accounts:');
-  console.log('- Donor: donor@demo.com / password');
-  console.log('- Hospital: hospital@demo.com / password');
-  console.log('- Admin: admin@demo.com / password');
-});
+if (require.main === module) app.listen(PORT);
 
 module.exports = app;
