@@ -1,0 +1,20 @@
+name: CI
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Verify project
+        run: |
+          node --test server/tests/*.test.js
+          node --check server/index.js
+          npm ci
+          npm run build
+          cd server && npm install && JWT_SECRET="$(openssl rand -hex 32)" node -e "require('./index')"
