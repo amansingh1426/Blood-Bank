@@ -13,9 +13,11 @@ jobs:
           node-version: "22"
       - name: Verify project
         run: |
-          npm install --prefix server
+          npm ci --prefix server
           node --test server/tests/*.test.js
           node --check server/index.js
           npm ci
           npm run build
+          (cd . && npm audit --audit-level=high)
+          (cd server && npm audit --audit-level=high)
           docker build -t blood-api .
